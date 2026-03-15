@@ -1,6 +1,7 @@
 use crate::client::WiseClient;
 use crate::types::*;
 use anyhow::Result;
+use chrono::Utc;
 use tabled::{Table, Tabled};
 use uuid::Uuid;
 
@@ -46,7 +47,7 @@ pub async fn balances(
 ) -> Result<()> {
     let balances: Vec<Balance> = client
         .get(&format!(
-            "/v4/profiles/{profile_id}/balances?type=STANDARD,SAVINGS"
+            "/v4/profiles/{profile_id}/balances?types=STANDARD,SAVINGS"
         ))
         .await?;
 
@@ -289,9 +290,10 @@ pub async fn transfer(
 }
 
 pub async fn transfers(client: &WiseClient, profile_id: u64, limit: u32) -> Result<()> {
+    let since = (Utc::now() - chrono::Duration::days(90)).format("%Y-%m-%d");
     let transfers: Vec<Transfer> = client
         .get(&format!(
-            "/v1/transfers?profile={profile_id}&limit={limit}&offset=0"
+            "/v1/transfers?profile={profile_id}&limit={limit}&offset=0&createdDateStart={since}"
         ))
         .await?;
 
@@ -307,6 +309,7 @@ pub async fn transfers(client: &WiseClient, profile_id: u64, limit: u32) -> Resu
 
     let rows: Vec<Row> = transfers
         .iter()
+        .rev()
         .map(|t| Row {
             id: t.id,
             status: t.status.clone(),
