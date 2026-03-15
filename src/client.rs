@@ -34,7 +34,15 @@ impl WiseClient {
         let resp = request.send().await.context("HTTP request failed")?;
         let status = resp.status();
         if !status.is_success() {
+            let ott = resp
+                .headers()
+                .get("x-2fa-approval")
+                .and_then(|v| v.to_str().ok())
+                .map(|s| s.to_string());
             let body = resp.text().await.unwrap_or_default();
+            if let Some(token) = ott {
+                anyhow::bail!("SCA required (x-2fa-approval: {token}). {status}: {body}");
+            }
             anyhow::bail!("{status}: {body}");
         }
         Ok(resp)
